@@ -34,20 +34,36 @@ The script is used to automate the renaming and numbering of audio samples. Plea
 
 ```shell
 python main.py \
-  --sample_rate=<desired_sample_rate> \ 
+  --sample_rate=<desired_sample_rate> \
   --channels=<desired_channels> \
   --include_dir \
   --bit_depth=32 \
-  path/to/sample/dir 
+  --repitch \
+  path/to/sample/dir
 ```
-The above command is Linux/UNIX based. If you’re using a different OS, the process for adding a directory to your PATH may vary.
+The above command is Linux/UNIX based. If you're using a different OS, the process for adding a directory to your PATH may vary.
 The script modifies the file names and gives an ordered numbering to all of them, increasing by one for each new file. The bit depth can also be chosen, with the default being 16, but 32 can be chosen for higher quality. Please note that choosing 32 would result in doubling the storage requirements.
 
-All flags are optional. The path to the sample dir is required. 
+All flags are optional. The path to the sample dir is required.
+
+#### Extended Length Samples (--repitch)
+
+The drumlogue has a maximum sample length limit. To work around this, use the `--repitch` flag to pitch samples up by 2 octaves (4x speed). This makes samples 4x shorter in duration, allowing you to fit longer samples on the device.
+
+**How it works:**
+1. The script speeds up your sample by 4x (2 octaves higher)
+2. Copy the converted sample to your drumlogue
+3. On the drumlogue, set the sample pitch to -24 semitones (2 octaves down) to restore the original pitch
+4. The effective sample rate will be ~12kHz instead of 48kHz, giving a lo-fi character
+
+Example:
+```shell
+python main.py --repitch path/to/sample/dir
+``` 
 
 To view help, run `python main.py -h|--help`:
 ```shell
-usage: main.py [-h] [--sample_rate SAMPLE_RATE] [--channels CHANNELS] [--include_dir] [--bit_depth BIT_DEPTH]
+usage: main.py [-h] [--sample_rate SAMPLE_RATE] [--channels CHANNELS] [--include_dir] [--bit_depth BIT_DEPTH] [--repitch]
                directory
 
 Convert and rename audio files in the given directory.
@@ -64,6 +80,8 @@ options:
   --bit_depth BIT_DEPTH
                         The desired bit depth for the converted files. Default is 16. Use 32 for higher quality (uses
                         2x as much storage).
+  --repitch             Repitch samples up by 2 octaves (4x speed) to fit longer samples. Pitch down -24 semitones on
+                        the drumlogue to restore original pitch. Results in ~12kHz effective sample rate.
 ```
 
 ### Notice
