@@ -2,11 +2,17 @@ from pydub import AudioSegment
 import os
 import re
 import argparse
+import fnmatch
+
+# Drumlogue has a ~4 second max sample playback limit (2s attack + 2s decay envelope)
+# With repitching (4x speedup), you can fit samples up to ~16 seconds
+DRUMLOGUE_MAX_SAMPLE_LENGTH = 4.0  # seconds
 
 
 def convert_and_rename_files(directory, target_sample_rate=48000,
                              target_channels=2,
-                             include_dir=False, bit_depth=16, repitch=False):
+                             include_dir=False, bit_depth=16, repitch=False,
+                             repitch_pattern=None):
     AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'm4a']
     counter = 0
     base_dir = os.path.normpath(directory).split(os.sep)
@@ -34,11 +40,22 @@ def convert_and_rename_files(directory, target_sample_rate=48000,
                 audio = audio.set_frame_rate(target_sample_rate)
                 audio = audio.set_channels(target_channels)
 
-                # Repitch up by 2 octaves (4x speed) if requested
-                # This allows samples up to 4x longer to fit on the drumlogue
-                # User can then pitch down -24 semitones on the drumlogue
+                # Determine if this sample should be repitched
+                should_repitch = False
                 if repitch:
+                    # If pattern is specified, only repitch files matching the pattern
+                    if repitch_pattern:
+                        should_repitch = fnmatch.fnmatch(filename.lower(), repitch_pattern.lower())
+                    else:
+                        # No pattern specified, repitch all files
+                        should_repitch = True
+
+                # Repitch up by 2 octaves (4x speed) if requested
+                # This allows samples up to 4x longer (~16s) to fit on the drumlogue
+                # User can then pitch down -24 semitones on the drumlogue
+                if should_repitch:
                     audio = audio.speedup(playback_speed=4.0)
+                    print(f'  -> Repitching {filename} (2 octaves up)')
 
                 audio.export(new_path, codec=codec, parameters=["-ac", "2"], format="wav")
 
@@ -62,7 +79,10 @@ if __name__ == '__main__':
                         help='The desired bit depth for the converted files. Default is 16. Use 32 for higher quality (uses 2x as much storage).')
     parser.add_argument('--repitch', action='store_true',
                         help='Repitch samples up by 2 octaves (4x speed) to fit longer samples. Pitch down -24 semitones on the drumlogue to restore original pitch. Results in ~12kHz effective sample rate.')
+    parser.add_argument('--repitch-pattern', type=str, default=None,
+                        help='Pattern to match filenames for repitching (e.g., "*long*" or "loop_*"). Requires --repitch flag. Supports wildcards: * (any chars), ? (single char).')
 
     args = parser.parse_args()
     convert_and_rename_files(args.directory, args.sample_rate, args.channels,
-                             args.include_dir, args.bit_depth, args.repitch)
+                             args.include_dir, args.bit_depth, args.repitch,
+                             args.repitch_pattern)

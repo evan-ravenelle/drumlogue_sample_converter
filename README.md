@@ -48,7 +48,7 @@ All flags are optional. The path to the sample dir is required.
 
 #### Extended Length Samples (--repitch)
 
-The drumlogue has a maximum sample length limit. To work around this, use the `--repitch` flag to pitch samples up by 2 octaves (4x speed). This makes samples 4x shorter in duration, allowing you to fit longer samples on the device.
+The drumlogue has a **~4 second maximum sample playback limit** due to its AD envelope structure (~2s attack + ~2s decay max). To work around this, use the `--repitch` flag to pitch samples up by 2 octaves (4x speed). This makes samples 4x shorter in duration, allowing you to fit samples up to ~16 seconds.
 
 **How it works:**
 1. The script speeds up your sample by 4x (2 octaves higher)
@@ -56,14 +56,31 @@ The drumlogue has a maximum sample length limit. To work around this, use the `-
 3. On the drumlogue, set the sample pitch to -24 semitones (2 octaves down) to restore the original pitch
 4. The effective sample rate will be ~12kHz instead of 48kHz, giving a lo-fi character
 
-Example:
+**Pattern-based selection:**
+Use `--repitch-pattern` to only repitch specific files matching a pattern:
+
 ```shell
+# Repitch all files (original behavior)
 python main.py --repitch path/to/sample/dir
-``` 
+
+# Only repitch files with "long" in the name
+python main.py --repitch --repitch-pattern "*long*" path/to/sample/dir
+
+# Only repitch files starting with "loop_"
+python main.py --repitch --repitch-pattern "loop_*" path/to/sample/dir
+
+# Only repitch files ending with "_extended.wav"
+python main.py --repitch --repitch-pattern "*_extended.wav" path/to/sample/dir
+```
+
+Pattern supports wildcards:
+- `*` matches any characters
+- `?` matches a single character 
 
 To view help, run `python main.py -h|--help`:
 ```shell
-usage: main.py [-h] [--sample_rate SAMPLE_RATE] [--channels CHANNELS] [--include_dir] [--bit_depth BIT_DEPTH] [--repitch]
+usage: main.py [-h] [--sample_rate SAMPLE_RATE] [--channels CHANNELS] [--include_dir]
+               [--bit_depth BIT_DEPTH] [--repitch] [--repitch-pattern REPITCH_PATTERN]
                directory
 
 Convert and rename audio files in the given directory.
@@ -82,7 +99,20 @@ options:
                         2x as much storage).
   --repitch             Repitch samples up by 2 octaves (4x speed) to fit longer samples. Pitch down -24 semitones on
                         the drumlogue to restore original pitch. Results in ~12kHz effective sample rate.
+  --repitch-pattern REPITCH_PATTERN
+                        Pattern to match filenames for repitching (e.g., "*long*" or "loop_*"). Requires --repitch
+                        flag. Supports wildcards: * (any chars), ? (single char).
 ```
+
+### Drumlogue Specifications
+
+This script is designed to work with the Korg drumlogue's requirements:
+
+- **Sample naming**: Samples must be numbered sequentially (001, 002, 003, etc.) - this script handles this automatically
+- **File format**: WAV files preferred at 48kHz, 32-bit float (script defaults to 48kHz, 16-bit PCM for space efficiency)
+- **Storage limit**: 32MB total, 128 files in User bank
+- **Playback limit**: ~4 seconds max per sample (due to AD envelope: ~2s attack + ~2s decay)
+- **Firmware compatibility**: v1.2.0+ fixed special character issues in filenames (script uses underscore replacements for compatibility)
 
 ### Notice
 
